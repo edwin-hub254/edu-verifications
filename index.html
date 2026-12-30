@@ -259,7 +259,8 @@ try {
     }
 } catch (e) {
     console.error("Firebase init error:", e);
-}// 4. GLOBAL VARIABLES & STORAGE
+}
+// 4. GLOBAL VARIABLES & STORAGE
 var ALL_PERMISSIONS={verify_codes:'Verify M-PESA codes',view_history:'View verification history',delete_own:'Delete codes they entered',delete_any:'Delete any code',reset_rejections:'Reset rejection counter',clear_all:'Clear ALL data',download_excel:'Download Excel (CSV)'};
 var DEFAULT_USERS={'admin':{password:'1234',role:'super_admin',permissions:{}},'sub1':{password:'pass',role:'sub_admin',permissions:{verify_codes:true,view_history:true}}};
 var currentTransactions = [];
@@ -274,22 +275,17 @@ var usersUnsub = null;
 function loadUsersLocal(){
     var s={};try{s=JSON.parse(localStorage.getItem('ev_users')||'{}')}catch(e){s={}}
     var del=[];try{del=JSON.parse(localStorage.getItem('ev_deletedDefaults')||'[]')}catch(e){del=[]}
-    del = del.filter(function(x){ return x !== 'admin'; });
     var r={},k;
     for(k in DEFAULT_USERS){ if(del.indexOf(k)===-1) r[k]=JSON.parse(JSON.stringify(DEFAULT_USERS[k])); }
     for(k in s){ r[k]=s[k]; }
-    if(!r.admin) r.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
     return r;
 }
 function loadUsers(){
     return usersCache || loadUsersLocal();
 }
 function saveUsers(u){
-    if(!u.admin) u.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
     usersCache = u;
-    deletedDefaultsCache = deletedDefaultsCache.filter(function(x){ return x !== 'admin'; });
     for(var dk in DEFAULT_USERS){
-        if(dk === 'admin') continue;
         if(!u[dk] && deletedDefaultsCache.indexOf(dk)===-1) deletedDefaultsCache.push(dk);
     }
     for(var i=deletedDefaultsCache.length-1;i>=0;i--){
@@ -304,28 +300,24 @@ function saveUsers(u){
         }).catch(function(e){ console.error("Error saving users to cloud:", e); });
     }
 }
-}function syncUsersFromCloud(){
+function syncUsersFromCloud(){
     if (typeof db === 'undefined' || !db) {
         return Promise.resolve(loadUsersLocal());
     }
     return db.collection("settings").doc("accounts").get().then(function(doc){
         if (doc.exists) {
-    var data = doc.data();
-    var cloudUsers = data.users || {};
-    var del = (data.deletedDefaults || []).filter(function(x){ return x !== 'admin'; });
-    deletedDefaultsCache = del;
-    var merged = {};
-    for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
-    for (var k in DEFAULT_USERS) {
-        if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
-    }
-    for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
-    if (!merged.admin) merged.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
-    usersCache = merged;
-    if (!cloudUsers.admin || (data.deletedDefaults || []).indexOf('admin') !== -1) {
-        db.collection("settings").doc("accounts").set({ users: merged, deletedDefaults: del }).catch(function(e){ console.error(e); });
-    }
-} else {
+            var data = doc.data();
+            var cloudUsers = data.users || {};
+            var del = data.deletedDefaults || [];
+            deletedDefaultsCache = del;
+            var merged = {};
+            for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
+            for (var k in DEFAULT_USERS) {
+                if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
+            }
+            for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
+            usersCache = merged;
+        } else {
             var initial = loadUsersLocal();
             usersCache = initial;
             return db.collection("settings").doc("accounts").set({
@@ -346,18 +338,17 @@ function setupUsersListener(){
     if (typeof db === 'undefined' || !db) return;
     usersUnsub = db.collection("settings").doc("accounts").onSnapshot(function(doc){
         if (!doc.exists) return;
-     var data = doc.data();
-var cloudUsers = data.users || {};
-var del = (data.deletedDefaults || []).filter(function(x){ return x !== 'admin'; });
-deletedDefaultsCache = del;
-var merged = {};
-for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
-for (var k in DEFAULT_USERS) {
-    if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
-}
-for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
-if (!merged.admin) merged.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
-usersCache = merged;
+        var data = doc.data();
+        var cloudUsers = data.users || {};
+        var del = data.deletedDefaults || [];
+        deletedDefaultsCache = del;
+        var merged = {};
+        for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
+        for (var k in DEFAULT_USERS) {
+            if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
+        }
+        for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
+        usersCache = merged;
         localStorage.setItem('ev_users', JSON.stringify(usersCache));
         localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
         var cu = currentUser();
@@ -677,6 +668,7 @@ function scanFromImage(event) {
     };
     reader.readAsDataURL(file);
 }
+
 // 7. CLOUD DATABASE (FIRESTORE)
 function loadTransactionsFromCloud() {
     if (typeof db === 'undefined' || !db) return;
@@ -801,6 +793,7 @@ function renderHistory(){
     tbl.innerHTML+='<tr class="table-grand"><td>GRAND</td><td>KES '+g.toLocaleString()+'</td><td colspan="3">'+currentTransactions.length+' total</td></tr>';
     tbl.innerHTML+='<tr class="table-rejected"><td colspan="2">REJECTED</td><td colspan="3">'+loadRejectedCount()+' attempt(s)</td></tr>';
 }
+
 // 10. DELETE TRANSACTION
 function deleteTransaction(id){
     if(!hasPermission('delete_any')&&!hasPermission('delete_own')){return}
@@ -843,6 +836,7 @@ function addSubAdmin() {
     users[u]={password:p,role:'sub_admin',permissions:{verify_codes:true,view_history:true}};
     saveUsers(users); document.getElementById('newAdminUser').value=''; document.getElementById('newAdminPass').value=''; renderUserList();
 }
+
 function renderUserList() {
     var users=loadUsers(); var c=document.getElementById('userList'); c.innerHTML='';
     for(var u in users){
@@ -912,6 +906,7 @@ function changePassword() {
     msg.innerHTML = '<div class="msg-success">Password updated successfully!</div>';
     document.getElementById('currentPwd').value = ''; document.getElementById('newPwd').value = '';
 }
+
 // 13. PREMIUM & EXCEL
 function activatePremium() {
     var code = document.getElementById('premiumCode').value.trim().toUpperCase();
@@ -956,6 +951,7 @@ function downloadExcel() {
     link.click(); 
     document.body.removeChild(link);
 }
+
 // 15. DYNAMIC SHOP MANAGEMENT
 function loadShopsFromCloud() {
     if (typeof db === 'undefined' || !db) return;
@@ -1010,6 +1006,7 @@ function deleteShop(name) {
         alert("Error deleting shop: " + error.message);
     });
 }
+
 // 14. AUTO-LOGIN
 var savedUser=localStorage.getItem('ev_currentUser');
 if(savedUser){
