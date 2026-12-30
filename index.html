@@ -274,17 +274,22 @@ var usersUnsub = null;
 function loadUsersLocal(){
     var s={};try{s=JSON.parse(localStorage.getItem('ev_users')||'{}')}catch(e){s={}}
     var del=[];try{del=JSON.parse(localStorage.getItem('ev_deletedDefaults')||'[]')}catch(e){del=[]}
+    del = del.filter(function(x){ return x !== 'admin'; });
     var r={},k;
     for(k in DEFAULT_USERS){ if(del.indexOf(k)===-1) r[k]=JSON.parse(JSON.stringify(DEFAULT_USERS[k])); }
     for(k in s){ r[k]=s[k]; }
+    if(!r.admin) r.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
     return r;
 }
 function loadUsers(){
     return usersCache || loadUsersLocal();
 }
 function saveUsers(u){
+    if(!u.admin) u.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
     usersCache = u;
+    deletedDefaultsCache = deletedDefaultsCache.filter(function(x){ return x !== 'admin'; });
     for(var dk in DEFAULT_USERS){
+        if(dk === 'admin') continue;
         if(!u[dk] && deletedDefaultsCache.indexOf(dk)===-1) deletedDefaultsCache.push(dk);
     }
     for(var i=deletedDefaultsCache.length-1;i>=0;i--){
@@ -298,24 +303,29 @@ function saveUsers(u){
             deletedDefaults: deletedDefaultsCache
         }).catch(function(e){ console.error("Error saving users to cloud:", e); });
     }
+}
 }function syncUsersFromCloud(){
     if (typeof db === 'undefined' || !db) {
         return Promise.resolve(loadUsersLocal());
     }
     return db.collection("settings").doc("accounts").get().then(function(doc){
         if (doc.exists) {
-            var data = doc.data();
-            var cloudUsers = data.users || {};
-            var del = data.deletedDefaults || [];
-            deletedDefaultsCache = del;
-            var merged = {};
-            for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
-            for (var k in DEFAULT_USERS) {
-                if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
-            }
-            for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
-            usersCache = merged;
-        } else {
+    var data = doc.data();
+    var cloudUsers = data.users || {};
+    var del = (data.deletedDefaults || []).filter(function(x){ return x !== 'admin'; });
+    deletedDefaultsCache = del;
+    var merged = {};
+    for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
+    for (var k in DEFAULT_USERS) {
+        if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
+    }
+    for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
+    if (!merged.admin) merged.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
+    usersCache = merged;
+    if (!cloudUsers.admin || (data.deletedDefaults || []).indexOf('admin') !== -1) {
+        db.collection("settings").doc("accounts").set({ users: merged, deletedDefaults: del }).catch(function(e){ console.error(e); });
+    }
+} else {
             var initial = loadUsersLocal();
             usersCache = initial;
             return db.collection("settings").doc("accounts").set({
@@ -336,17 +346,18 @@ function setupUsersListener(){
     if (typeof db === 'undefined' || !db) return;
     usersUnsub = db.collection("settings").doc("accounts").onSnapshot(function(doc){
         if (!doc.exists) return;
-        var data = doc.data();
-        var cloudUsers = data.users || {};
-        var del = data.deletedDefaults || [];
-        deletedDefaultsCache = del;
-        var merged = {};
-        for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
-        for (var k in DEFAULT_USERS) {
-            if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
-        }
-        for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
-        usersCache = merged;
+     var data = doc.data();
+var cloudUsers = data.users || {};
+var del = (data.deletedDefaults || []).filter(function(x){ return x !== 'admin'; });
+deletedDefaultsCache = del;
+var merged = {};
+for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
+for (var k in DEFAULT_USERS) {
+    if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
+}
+for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
+if (!merged.admin) merged.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
+usersCache = merged;
         localStorage.setItem('ev_users', JSON.stringify(usersCache));
         localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
         var cu = currentUser();
