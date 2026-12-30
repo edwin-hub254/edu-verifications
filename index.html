@@ -66,14 +66,14 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
 #errorBanner { background: #dc3545; color: white; padding: 10px; text-align: center; font-weight: bold; display: none; font-size: 14px; }
 </style>
 </head>
-<body><div id="errorBanner"></div>
+<body>
+<div id="errorBanner"></div>
 <div id="pausedScreen" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#0f172a; z-index:9998; align-items:center; justify-content:center; flex-direction:column; padding:30px; text-align:center;">
     <div style="font-size:64px;">⏸️</div>
     <h2 style="color:#f97316; margin:10px 0;">App Paused</h2>
     <p style="color:#94a3b8; max-width:320px;">The system has been paused by the Super Admin. Please try again later.</p>
     <button onclick="logout()" class="btn-red" style="width:auto; padding:12px 30px; margin-top:20px;">Logout</button>
-</div>
-<div class="app">
+</div><div class="app">
     <div class="header">
         <div class="brand">E-verifications<small>Powered by E. Kereu</small></div>
         <span class="badge" id="roleBadge">Not logged in</span>
@@ -113,23 +113,25 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
         <button class="tab active" id="tabBtnVerify" onclick="switchTab('verify')">Verify</button>
         <button class="tab" id="tabBtnHistory" onclick="switchTab('history')">History</button>
         <button class="tab hidden" id="tabBtnAdmin" onclick="switchTab('admin')">Admin</button>
-    </div>        <div id="tab-verify">
-            <div class="card" id="verifyCard">
-                <h3>Verify M-PESA Code</h3>
-                <div id="verifyMsg"></div>
-                <div style="display: flex; gap: 10px;">
-                    <input type="text" id="mpesaCode" placeholder="M-PESA Code" style="text-transform:uppercase" maxlength="10">
-                    <button onclick="startCamera()" class="btn-gray" style="width: auto; margin: 8px 0; padding: 14px 18px; font-size: 20px;">📷</button>
-                </div>
-                <div id="scanStatus" style="font-size: 12px; color: #38bdf8; font-weight: bold; margin-bottom: 10px;"></div>
-                <input type="number" id="amount" placeholder="Amount (KES)">
-                
-                <select id="shop">
-    <option value="">-- Select Shop --</option>
-</select>
-                <button onclick="verifyCode(this)">Verify Code</button>
-            </div>
-        </div><div id="tab-history" class="hidden">
+    </div><div id="tab-verify">
+    <div class="card" id="verifyCard">
+        <h3>Verify M-PESA Code</h3>
+        <div id="verifyMsg"></div>
+        <div style="display: flex; gap: 8px;">
+            <input type="text" id="mpesaCode" placeholder="M-PESA Code" style="text-transform:uppercase; flex:1; min-width:0;" maxlength="10">
+            <button onclick="startCamera()" class="btn-gray" style="width: auto; margin: 8px 0; padding: 14px 14px; font-size: 20px;">📷</button>
+            <button onclick="document.getElementById('imageUpload').click()" class="btn-gray" style="width: auto; margin: 8px 0; padding: 14px 14px; font-size: 20px;">🖼️</button>
+            <input type="file" id="imageUpload" accept="image/*" onchange="scanFromImage(event)" style="display:none;">
+        </div>
+        <div id="scanStatus" style="font-size: 12px; color: #38bdf8; font-weight: bold; margin-bottom: 10px;"></div>
+        <input type="number" id="amount" placeholder="Amount (KES)">
+        
+        <select id="shop">
+            <option value="">-- Select Shop --</option>
+        </select>
+        <button onclick="verifyCode(this)">Verify Code</button>
+    </div>
+</div><div id="tab-history" class="hidden">
     <div class="card" id="historyCard">
         <h3>Verification History</h3>
         <input type="text" id="searchBox" placeholder="Search..." oninput="renderHistory()">
@@ -195,9 +197,7 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
             <input type="password" id="currentPwd" placeholder="Current Password">
             <input type="password" id="newPwd" placeholder="New Password (min 4 chars)">
             <button onclick="changePassword()" class="btn-orange">Update Password</button>
-        </div>
-
-        <button onclick="logout()" class="btn-red" style="margin-top:10px">Logout</button>
+        </div> <button onclick="logout()" class="btn-red" style="margin-top:10px">Logout</button>
     </div>
     <div class="footer">Powered by <b>E. Kereu</b></div>
 </div><div id="cameraModal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; flex-direction: column;">
@@ -259,7 +259,12 @@ var currentTransactions = [];
 var videoStream = null;
 var appPaused = false;
 var pauseUnsub = null;
-function loadUsers(){
+var usersCache = null;
+var deletedDefaultsCache = [];
+try { deletedDefaultsCache = JSON.parse(localStorage.getItem('ev_deletedDefaults') || '[]'); } catch(e) { deletedDefaultsCache = []; }
+var usersUnsub = null;
+
+function loadUsersLocal(){
     var s={};try{s=JSON.parse(localStorage.getItem('ev_users')||'{}')}catch(e){s={}}
     var del=[];try{del=JSON.parse(localStorage.getItem('ev_deletedDefaults')||'[]')}catch(e){del=[]}
     var r={},k;
@@ -267,19 +272,114 @@ function loadUsers(){
     for(k in s){ r[k]=s[k]; }
     return r;
 }
-function saveUsers(u){var out={},k;for(k in u){if(!DEFAULT_USERS[k])out[k]=u[k];else{var d=DEFAULT_USERS[k];if(u[k].password!==d.password||u[k].role!==d.role||JSON.stringify(u[k].permissions||{})!==JSON.stringify(d.permissions||{}))out[k]=u[k]}}localStorage.setItem('ev_users',JSON.stringify(out))}
+function loadUsers(){
+    return usersCache || loadUsersLocal();
+}function saveUsers(u){
+    usersCache = u;
+    for(var dk in DEFAULT_USERS){
+        if(!u[dk] && deletedDefaultsCache.indexOf(dk)===-1) deletedDefaultsCache.push(dk);
+    }
+    for(var i=deletedDefaultsCache.length-1;i>=0;i--){
+        if(u[deletedDefaultsCache[i]]) deletedDefaultsCache.splice(i,1);
+    }
+    localStorage.setItem('ev_users', JSON.stringify(u));
+    localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
+    if (typeof db !== 'undefined' && db) {
+        db.collection("settings").doc("accounts").set({
+            users: u,
+            deletedDefaults: deletedDefaultsCache
+        }, { merge: true }).catch(function(e){ console.error("Error saving users to cloud:", e); });
+    }
+}
+function syncUsersFromCloud(){
+    return db.collection("settings").doc("accounts").get().then(function(doc){
+        if (doc.exists) {
+            var data = doc.data();
+            var cloudUsers = data.users || {};
+            var del = data.deletedDefaults || [];
+            deletedDefaultsCache = del;
+            var merged = {};
+            for (var k in DEFAULT_USERS) {
+                if (del.indexOf(k) === -1) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
+            }
+            for (var u in cloudUsers) {
+                merged[u] = cloudUsers[u];
+            }
+            usersCache = merged;
+        } else {
+            var initial = loadUsersLocal();
+            usersCache = initial;
+            return db.collection("settings").doc("accounts").set({
+                users: initial,
+                deletedDefaults: deletedDefaultsCache
+            });
+        }
+        localStorage.setItem('ev_users', JSON.stringify(usersCache));
+        localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
+        return usersCache;
+    }).catch(function(err){
+        console.error("syncUsersFromCloud error", err);
+        return loadUsersLocal();
+    });
+}
+function setupUsersListener(){
+    if(usersUnsub){ usersUnsub(); usersUnsub = null; }
+    usersUnsub = db.collection("settings").doc("accounts").onSnapshot(function(doc){
+        if (!doc.exists) return;
+        var data = doc.data();
+        var cloudUsers = data.users || {};
+        var del = data.deletedDefaults || [];
+        deletedDefaultsCache = del;
+        var merged = {};
+        for (var k in DEFAULT_USERS) {
+            if (del.indexOf(k) === -1) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
+        }
+        for (var u in cloudUsers) {
+            merged[u] = cloudUsers[u];
+        }
+        usersCache = merged;
+        localStorage.setItem('ev_users', JSON.stringify(usersCache));
+        localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
+        var cu = currentUser();
+        if (cu) {
+            if (!usersCache[cu]) {
+                alert('Your account has been removed by the Super Admin.');
+                logout();
+                return;
+            }
+            refreshDashboardVisibility();
+        }
+        if (typeof renderUserList === 'function') renderUserList();
+    }, function(err){ console.error('users listener error', err); });
+}
 function loadRejectedCount(){return parseInt(localStorage.getItem('ev_rejectedCount')||'0',10)}
-function saveRejectedCount(n){localStorage.setItem('ev_rejectedCount',n)}
+function saveRejectedCount(n){
+    localStorage.setItem('ev_rejectedCount', n);
+    if (typeof db !== 'undefined' && db) {
+        db.collection("settings").doc("app").set({ rejectedCount: n }, { merge: true })
+            .catch(function(e){ console.error("Error saving rejected count:", e); });
+    }
+}
 function currentUser(){return localStorage.getItem('ev_currentUser')}
 function currentUserRecord(){var u=currentUser();if(!u)return null;return loadUsers()[u]||null}
 function isSuperAdmin(){var r=currentUserRecord();return r&&r.role==='super_admin'}
 function hasPermission(p){var r=currentUserRecord();if(!r)return false;if(r.role==='super_admin')return true;return r.permissions&&r.permissions[p]===true}
 function isPremiumActive(){return localStorage.getItem('ev_premium_unlocked')==='true'}
+
 function setupPauseListener(){
     if(pauseUnsub){ pauseUnsub(); pauseUnsub = null; }
     pauseUnsub = db.collection("settings").doc("app").onSnapshot(function(doc){
-        var p = doc.exists && doc.data().paused === true;
-        applyPauseState(p);
+        if (doc.exists) {
+            var data = doc.data();
+            applyPauseState(data.paused === true);
+            if (typeof data.rejectedCount === 'number') {
+                localStorage.setItem('ev_rejectedCount', data.rejectedCount);
+                updateStats();
+                renderHistory();
+            }
+        } else {
+            applyPauseState(false);
+        }
     }, function(err){ console.error('pause listener error', err); });
 }
 
@@ -296,11 +396,10 @@ function applyPauseState(paused){
         if(paused && !isSuperAdmin()){
             screen.style.display = 'flex';
         } else {
-            screen.style.display = 'none';
+screen.style.display = 'none';
         }
     }
 }
-
 function togglePause(){
     if(!isSuperAdmin()) return;
     var newState = !appPaused;
@@ -312,18 +411,23 @@ function hideAll(){document.getElementById('loginScreen').classList.add('hidden'
 function doLogin(){
     var u=document.getElementById('loginUser').value.trim();
     var p=document.getElementById('loginPass').value.trim();
-    var users=loadUsers();
-    if(users[u]&&users[u].password===p){
-        localStorage.setItem('ev_currentUser',u);
-        document.getElementById('loginMsg').innerHTML='';
-        showDashboard();
-    }else{
-        document.getElementById('loginMsg').innerHTML='<div class="msg-error">Invalid username or password.</div>';
-    }
+    var msg=document.getElementById('loginMsg');
+    if(!u||!p){ msg.innerHTML='<div class="msg-error">Please enter username and password.</div>'; return; }
+    msg.innerHTML='<div style="color:#38bdf8;font-size:13px;font-weight:bold;">Checking credentials...</div>';
+    syncUsersFromCloud().then(function(users){
+        if(users[u]&&users[u].password===p){
+            localStorage.setItem('ev_currentUser',u);
+            msg.innerHTML='';
+            showDashboard();
+        }else{
+            msg.innerHTML='<div class="msg-error">Invalid username or password.</div>';
+        }
+    });
 }
 function logout(){
     localStorage.removeItem('ev_currentUser');
     if(pauseUnsub){ pauseUnsub(); pauseUnsub = null; }
+    if(usersUnsub){ usersUnsub(); usersUnsub = null; }
     var ps = document.getElementById('pausedScreen');
     if(ps) ps.style.display = 'none';
     hideAll();
@@ -331,37 +435,38 @@ function logout(){
     var b=document.getElementById('roleBadge');
     b.textContent='Not logged in';b.className='badge';
 }
-function showDashboard(){
-    var rec=currentUserRecord();if(!rec){logout();return}
-    hideAll();
-    document.getElementById('dashboardScreen').classList.remove('hidden');
-    
+function refreshDashboardVisibility(){
+    var rec=currentUserRecord(); if(!rec) return;
     var displayName = rec.realName ? rec.realName : currentUser();
     var b=document.getElementById('roleBadge');
     if(rec.role==='super_admin'){b.textContent='SUPER ADMIN (' + displayName + ')';b.className='badge super'}else{b.textContent='SUB ADMIN (' + displayName + ')';b.className='badge sub'}
     
-    if(isSuperAdmin()){
+    var ht=hasPermission('reset_rejections')||hasPermission('clear_all');
+    var showAdminTab = isSuperAdmin() || ht;
+    if(showAdminTab){
         document.getElementById('tabBtnAdmin').classList.remove('hidden');
+    }else{
+        document.getElementById('tabBtnAdmin').classList.add('hidden');
+    }
+
+    if(isSuperAdmin()){
         document.getElementById('manageCard').classList.remove('hidden');
         document.getElementById('stepDownCard').classList.remove('hidden');
         document.getElementById('pauseCard').classList.remove('hidden');
         document.getElementById('manageShopsCard').classList.remove('hidden');
     }else{
-        document.getElementById('tabBtnAdmin').classList.add('hidden');
         document.getElementById('manageCard').classList.add('hidden');
         document.getElementById('stepDownCard').classList.add('hidden');
         document.getElementById('pauseCard').classList.add('hidden');
         document.getElementById('manageShopsCard').classList.add('hidden');
     }
 
-// This allows BOTH Super Admins and Sub-Admins to see the button IF they have the permission ticked
-if(hasPermission('download_excel')) {
-    document.getElementById('btnDownloadExcel').classList.remove('hidden');
-} else {
-    document.getElementById('btnDownloadExcel').classList.add('hidden');
-}
+    if(hasPermission('download_excel')) {
+        document.getElementById('btnDownloadExcel').classList.remove('hidden');
+    } else {
+        document.getElementById('btnDownloadExcel').classList.add('hidden');
+    }
     
-    var ht=hasPermission('reset_rejections')||hasPermission('clear_all');
     var tc=document.getElementById('adminToolsCard');
     if(ht){
         tc.classList.remove('hidden');
@@ -371,12 +476,21 @@ if(hasPermission('download_excel')) {
     
     document.getElementById('verifyCard').classList.toggle('hidden',!hasPermission('verify_codes'));
     document.getElementById('historyCard').classList.toggle('hidden',!hasPermission('view_history'));
-    
+
+    if(!showAdminTab && !document.getElementById('tab-admin').classList.contains('hidden')){
+        switchTab('verify');
+    }
+}
+function showDashboard(){
+    var rec=currentUserRecord();if(!rec){logout();return}
+    hideAll();
+    document.getElementById('dashboardScreen').classList.remove('hidden');
+    refreshDashboardVisibility();
     if(typeof renderUserList === 'function') renderUserList();
     if(typeof loadTransactionsFromCloud === 'function') loadTransactionsFromCloud();
     if(typeof loadShopsFromCloud === 'function') loadShopsFromCloud();
     setupPauseListener();
-    
+    setupUsersListener();
     switchTab('verify');
 }
 function switchTab(name){
@@ -400,6 +514,40 @@ function switchTab(name){
 </script>
 <script>
 // 6. CAMERA SCANNER LOGIC
+function extractMpesaCode(rawText) {
+    if (!rawText) return null;
+    var clean = rawText.toUpperCase().replace(/[^A-Z0-9\s]/g, ' ');
+    var tokens = clean.split(/\s+/).filter(function(t){ return t.length > 0; });
+    var badPrefixes = ['KSH','KES','SMS','MPS','CON','TRA','BAL','DAT','TIM','PAY','NAI','NEW','TOT','AMO'];
+    function isGoodCode(t){
+        if (t.length !== 10) return false;
+        if (!/^[A-Z][A-Z0-9]{9}$/.test(t)) return false;
+        if (!/[0-9]/.test(t)) return false;
+        if (!/[A-Z]/.test(t)) return false;
+        if (/^0\d{9}$/.test(t)) return false;
+        if (/^254\d{9}$/.test(t)) return false;
+        for (var p=0;p<badPrefixes.length;p++){
+            if (t.indexOf(badPrefixes[p]) === 0) return false;
+        }
+        if (!/^[A-Z]{2}/.test(t)) return false;
+        return true;
+    }
+    for (var i=0;i<tokens.length;i++){
+        if (isGoodCode(tokens[i])) return tokens[i];
+    }
+    for (var i=0;i<tokens.length-1;i++){
+        var joined = tokens[i] + tokens[i+1];
+        if (isGoodCode(joined)) return joined;
+    }
+    var compact = clean.replace(/\s+/g, '');
+    var matches = compact.match(/[A-Z]{2}[A-Z0-9]{8}/g);
+    if (matches){
+        for (var m=0;m<matches.length;m++){
+            if (isGoodCode(matches[m])) return matches[m];
+        }
+    }
+    return null;
+}
 async function startCamera() {
     try {
         videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -408,11 +556,13 @@ async function startCamera() {
         document.getElementById('cameraModal').style.display = 'flex';
     } catch (err) { alert("Camera access denied! Please allow camera permissions."); }
 }
+
 function stopCamera() {
     if (videoStream) { videoStream.getTracks().forEach(track => track.stop()); videoStream = null; }
     document.getElementById('cameraModal').classList.add('hidden');
     document.getElementById('cameraModal').style.display = 'none';
 }
+
 function captureAndScan() {
     var video = document.getElementById('cameraVideo');
     var tempCanvas = document.createElement('canvas');
@@ -437,22 +587,64 @@ function captureAndScan() {
     Tesseract.recognize(finalCanvas, 'eng', {
         logger: m => { if (m.status === 'recognizing text') status.innerHTML = "⏳ Reading text: " + Math.round(m.progress * 100) + "%"; }
     }).then(({ data: { text } }) => {
-        status.innerHTML = "✅ Scan complete. Check the code!";
-        var cleanText = text.toUpperCase().replace(/[^A-Z0-9]/g, ' ');
-        var regex = /\b[A-Z][A-Z0-9]{9}\b/g;
-        var match = cleanText.match(regex);
-        if (match) {
-            document.getElementById('mpesaCode').value = match[0];
-            status.innerHTML = "✅ Code found: " + match[0];
+        var found = extractMpesaCode(text);
+        if (found) {
+            document.getElementById('mpesaCode').value = found;
+            status.innerHTML = "✅ Code found: " + found;
         } else {
-            status.innerHTML = "❌ Could not find a code. Please try again or type manually.";
+            status.innerHTML = "❌ Could not find a valid M-PESA code.";
             alert("Could not read the code clearly. Make sure it is inside the blue box.");
         }
-    }).catch(function(error) {
-        status.innerHTML = "❌ Scanner failed. Check internet.";
+    }).catch(function(error) {status.innerHTML = "❌ Scanner failed. Check internet.";
         alert("Scanner error: " + error.message);
     });
 }
+function scanFromImage(event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    var status = document.getElementById('scanStatus');
+    status.innerHTML = "⏳ Loading picture...";
+
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        var img = new Image();
+        img.onload = function() {
+            var canvas = document.createElement('canvas');
+            var scale = img.width < 800 ? 2 : 1;
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            var ctx = canvas.getContext('2d');
+            ctx.filter = 'grayscale(1) contrast(1.8)';
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            status.innerHTML = "⏳ Scanning picture...";
+            Tesseract.recognize(canvas, 'eng', {
+                logger: m => {
+                    if (m.status === 'recognizing text') {
+                        status.innerHTML = "⏳ Reading text: " + Math.round(m.progress * 100) + "%";
+                    }
+                }
+            }).then(({ data: { text } }) => {
+                var found = extractMpesaCode(text);
+                if (found) {
+                    document.getElementById('mpesaCode').value = found;
+                    status.innerHTML = "✅ Code found from image: " + found;
+                } else {
+                    status.innerHTML = "❌ No valid M-PESA code found in the picture.";
+                    alert("Could not find a valid M-PESA code in that image. Make sure the SMS text is clear.");
+                }
+            }).catch(function(error) {
+                status.innerHTML = "❌ Scan failed. Check internet.";
+                alert("Scanner error: " + error.message);
+            }).finally(function() {
+                event.target.value = '';
+            });
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
 // 7. CLOUD DATABASE (FIRESTORE)
 function loadTransactionsFromCloud() {
     db.collection("transactions").get().then(function(querySnapshot) {
@@ -462,7 +654,6 @@ function loadTransactionsFromCloud() {
         updateStats(); updateShopFilters(); renderHistory();
     }).catch(function(error) { console.error("Error loading data: ", error); });
 }
-
 function verifyCode(btn){
     if(!hasPermission('verify_codes')){return}
     if(appPaused && !isSuperAdmin()){
@@ -484,7 +675,8 @@ function verifyCode(btn){
         msgBox.innerHTML='<div class="msg-error">REJECTED: M-PESA codes are exactly 10 characters. You entered ' + c.length + ' characters.</div>';
         alert("Invalid Code!\nA valid M-PESA code must be exactly 10 characters.\nYou entered " + c.length + " character(s).");
         return;
-    }if(!/^[A-Z0-9]+$/.test(c)){
+    }
+    if(!/^[A-Z0-9]+$/.test(c)){
         msgBox.innerHTML='<div class="msg-error">REJECTED: Code contains invalid symbols.</div>';
         alert("Invalid Code! M-PESA codes should only contain letters and numbers.");
         return;
@@ -500,7 +692,6 @@ function verifyCode(btn){
             alert("REJECTED! This code has already been used at " + usedShop + ".");
             loadTransactionsFromCloud(); btn.textContent = "Verify Code"; btn.disabled = false; return;
         }
-        
         var currentRecord = currentUserRecord();
         var verifierName = currentRecord.realName ? currentRecord.realName : currentUser();
         
@@ -542,7 +733,6 @@ function setShopFilter(s,btn){
     updateStats();
     renderHistory();
 }
-
 function updateShopFilters(){
     var shops={},i;for(i=0;i<currentTransactions.length;i++)shops[currentTransactions[i].shop]=true;
     var c=document.getElementById('filterBtns');var html='<button class="filter-btn'+(shopFilter===''?' active':'')+'" onclick="setShopFilter(\'\', this)">All</button>';
@@ -560,12 +750,13 @@ function renderHistory(){
         f.push(currentTransactions[i])
     }
     var rec=f.slice(0,20);var dAny=hasPermission('delete_any');var dOwn=hasPermission('delete_own')||dAny;
+    var myRec=currentUserRecord(); var myNames=[currentUser()]; if(myRec&&myRec.realName)myNames.push(myRec.realName);
     if(rec.length===0){tbl.innerHTML+='<tr><td colspan="5" style="text-align:center;color:#64748b;padding:20px;">No verifications found.</td></tr>'}
     else{
         var st=0;
         for(i=0;i<rec.length;i++){
             st+=Number(rec[i].amount)||0;var del='';
-            if(dAny||(dOwn&&rec[i].by===currentUser())){del='<button class="btn-red" style="padding:4px 8px;font-size:11px;width:auto;margin:0" onclick="deleteTransaction(\''+rec[i].id+'\')">X</button>'}
+            if(dAny||(dOwn&&myNames.indexOf(rec[i].by)!==-1)){del='<button class="btn-red" style="padding:4px 8px;font-size:11px;width:auto;margin:0" onclick="deleteTransaction(\''+rec[i].id+'\')">X</button>'}
             tbl.innerHTML+='<tr><td>'+rec[i].code+'</td><td>'+rec[i].amount+'</td><td>'+rec[i].shop+'</td><td>'+rec[i].by+'</td><td>'+del+'</td></tr>'
         }
         tbl.innerHTML+='<tr class="table-total"><td>SHOWN</td><td>KES '+st.toLocaleString()+'</td><td colspan="3">'+rec.length+' code(s)</td></tr>'
@@ -580,7 +771,8 @@ function deleteTransaction(id){
     if(!hasPermission('delete_any')&&!hasPermission('delete_own')){return}
     var tgt=null; for(var i=0;i<currentTransactions.length;i++)if(currentTransactions[i].id===id){tgt=currentTransactions[i];break}
     if(!tgt)return;
-    if(!hasPermission('delete_any')&&tgt.by!==currentUser()){return}
+    var myRec=currentUserRecord(); var myNames=[currentUser()]; if(myRec&&myRec.realName)myNames.push(myRec.realName);
+    if(!hasPermission('delete_any')&&myNames.indexOf(tgt.by)===-1){return}
     if(!confirm('Delete code '+tgt.code+' from the database?'))return;
     db.collection("transactions").doc(id).delete().then(function() { alert("Code deleted from database."); loadTransactionsFromCloud(); }).catch(function(error) { alert("Error deleting: " + error.message); });
 }
@@ -643,31 +835,21 @@ function deleteUser(u) {
     if(!users[u]) return;
     if(users[u].role==='super_admin'){ alert('Cannot delete a Super Admin.'); return; }
     if(!confirm('Delete user '+u+'?')) return;
-    if(DEFAULT_USERS[u]){
-        var del=[]; try{del=JSON.parse(localStorage.getItem('ev_deletedDefaults')||'[]')}catch(e){del=[]}
-        if(del.indexOf(u)===-1) del.push(u);
-        localStorage.setItem('ev_deletedDefaults', JSON.stringify(del));
-    }
     delete users[u];
     saveUsers(users);
     renderUserList();
 }
-
 function removeAllSubAdmins() {
     if(!isSuperAdmin()) return;
     var users=loadUsers();
     var subCount=0;
     for(var u in users){ if(users[u].role==='sub_admin') subCount++; }
     if(subCount===0){ alert('There are no sub-admins to remove.'); return; }
-    if(!confirm('Remove ALL '+subCount+' sub-admin(s)? They will lose access immediately.')) return;
-    var del=[]; try{del=JSON.parse(localStorage.getItem('ev_deletedDefaults')||'[]')}catch(e){del=[]}
-    for(var u2 in users){
+    if(!confirm('Remove ALL '+subCount+' sub-admin(s)? They will lose access immediately.')) return;for(var u2 in users){
         if(users[u2].role==='sub_admin'){
-            if(DEFAULT_USERS[u2] && del.indexOf(u2)===-1) del.push(u2);
             delete users[u2];
         }
     }
-    localStorage.setItem('ev_deletedDefaults', JSON.stringify(del));
     saveUsers(users);
     renderUserList();
     alert('All sub-admins removed.');
@@ -693,7 +875,6 @@ function changePassword() {
     msg.innerHTML = '<div class="msg-success">Password updated successfully!</div>';
     document.getElementById('currentPwd').value = ''; document.getElementById('newPwd').value = '';
 }
-// 13. PREMIUM & EXCEL
 function activatePremium() {
     var code = document.getElementById('premiumCode').value.trim().toUpperCase();
     var msg = document.getElementById('premiumMsg');
@@ -720,7 +901,6 @@ function downloadExcel() {
         alert("No transactions found to download for this selection!");
         return;
     }
-
     var csvContent = "Date,Code,Amount (KES),Shop,Verified By\n";
     for (var j = 0; j < dataToDownload.length; j++) {
         var tx = dataToDownload[j];
@@ -778,7 +958,6 @@ function loadShopsFromCloud() {
         console.error("Error loading shops: ", error);
     });
 }
-
 function addNewShop() {
     if (!isSuperAdmin()) return;
     
@@ -794,7 +973,6 @@ function addNewShop() {
         alert("Error adding shop: " + error.message);
     });
 }
-
 function deleteShop(name) {
     if (!isSuperAdmin()) return;
     if (!confirm('Delete the shop "' + name + '"?')) return;
@@ -810,7 +988,16 @@ function deleteShop(name) {
 
 // 14. AUTO-LOGIN
 var savedUser=localStorage.getItem('ev_currentUser');
-if(savedUser){ var usersAtLoad=loadUsers(); if(usersAtLoad[savedUser])showDashboard(); else localStorage.removeItem('ev_currentUser'); }
+if(savedUser){
+    syncUsersFromCloud().then(function(cloudUsers){
+        if(cloudUsers[savedUser]){
+            showDashboard();
+        } else {
+            localStorage.removeItem('ev_currentUser');
+            logout();
+        }
+    });
+}
 </script>
 </body>
 </html>
