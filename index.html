@@ -285,11 +285,10 @@ function loadUsers(){
     localStorage.setItem('ev_users', JSON.stringify(u));
     localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
     if (typeof db !== 'undefined' && db) {
-        db.collection("settings").doc("accounts").set({
-            users: u,
-            deletedDefaults: deletedDefaultsCache
-        }, { merge: true }).catch(function(e){ console.error("Error saving users to cloud:", e); });
-    }
+    db.collection("settings").doc("accounts").set({
+        users: u,
+        deletedDefaults: deletedDefaultsCache
+    }).catch(function(e){ console.error("Error saving users to cloud:", e); });
 }
 function syncUsersFromCloud(){
     return db.collection("settings").doc("accounts").get().then(function(doc){
@@ -299,13 +298,12 @@ function syncUsersFromCloud(){
             var del = data.deletedDefaults || [];
             deletedDefaultsCache = del;
             var merged = {};
-            for (var k in DEFAULT_USERS) {
-                if (del.indexOf(k) === -1) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
-            }
-            for (var u in cloudUsers) {
-                merged[u] = cloudUsers[u];
-            }
-            usersCache = merged;
+for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
+for (var k in DEFAULT_USERS) {
+    if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
+}
+for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
+usersCache = merged;
         } else {
             var initial = loadUsersLocal();
             usersCache = initial;
@@ -324,6 +322,7 @@ function syncUsersFromCloud(){
 }
 function setupUsersListener(){
     if(usersUnsub){ usersUnsub(); usersUnsub = null; }
+    if (typeof db === 'undefined' || !db) return;
     usersUnsub = db.collection("settings").doc("accounts").onSnapshot(function(doc){
         if (!doc.exists) return;
         var data = doc.data();
@@ -331,12 +330,11 @@ function setupUsersListener(){
         var del = data.deletedDefaults || [];
         deletedDefaultsCache = del;
         var merged = {};
+        for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
         for (var k in DEFAULT_USERS) {
-            if (del.indexOf(k) === -1) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
+            if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
         }
-        for (var u in cloudUsers) {
-            merged[u] = cloudUsers[u];
-        }
+        for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
         usersCache = merged;
         localStorage.setItem('ev_users', JSON.stringify(usersCache));
         localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
@@ -396,7 +394,7 @@ function applyPauseState(paused){
         if(paused && !isSuperAdmin()){
             screen.style.display = 'flex';
         } else {
-screen.style.display = 'none';
+            screen.style.display = 'none';
         }
     }
 }
@@ -595,7 +593,8 @@ function captureAndScan() {
             status.innerHTML = "❌ Could not find a valid M-PESA code.";
             alert("Could not read the code clearly. Make sure it is inside the blue box.");
         }
-    }).catch(function(error) {status.innerHTML = "❌ Scanner failed. Check internet.";
+    }).catch(function(error) {
+        status.innerHTML = "❌ Scanner failed. Check internet.";
         alert("Scanner error: " + error.message);
     });
 }
@@ -798,6 +797,7 @@ function resetAllData() {
         alert('Error resetting data: ' + e.message);
     });
 }
+}
 
 function addSubAdmin() {
     if(!isSuperAdmin())return;
@@ -845,7 +845,8 @@ function removeAllSubAdmins() {
     var subCount=0;
     for(var u in users){ if(users[u].role==='sub_admin') subCount++; }
     if(subCount===0){ alert('There are no sub-admins to remove.'); return; }
-    if(!confirm('Remove ALL '+subCount+' sub-admin(s)? They will lose access immediately.')) return;for(var u2 in users){
+    if(!confirm('Remove ALL '+subCount+' sub-admin(s)? They will lose access immediately.')) return;
+    for(var u2 in users){
         if(users[u2].role==='sub_admin'){
             delete users[u2];
         }
@@ -973,6 +974,7 @@ function addNewShop() {
         alert("Error adding shop: " + error.message);
     });
 }
+
 function deleteShop(name) {
     if (!isSuperAdmin()) return;
     if (!confirm('Delete the shop "' + name + '"?')) return;
@@ -985,7 +987,6 @@ function deleteShop(name) {
         alert("Error deleting shop: " + error.message);
     });
 }
-
 // 14. AUTO-LOGIN
 var savedUser=localStorage.getItem('ev_currentUser');
 if(savedUser){
