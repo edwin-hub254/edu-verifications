@@ -98,6 +98,7 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
         <input type="text" id="loginUser" placeholder="Username">
         <input type="password" id="loginPass" placeholder="Password">
         <button onclick="doLogin()">Login</button>
+        <button onclick="resetAdminLogin()" class="btn-gray" style="font-size:12px;padding:10px;margin-top:2px;">Reset Admin Login (admin / 1234)</button>
     </div>
 </div>
 
@@ -271,21 +272,25 @@ var usersCache = null;
 var deletedDefaultsCache = [];
 try { deletedDefaultsCache = JSON.parse(localStorage.getItem('ev_deletedDefaults') || '[]'); } catch(e) { deletedDefaultsCache = []; }
 var usersUnsub = null;
-
 function loadUsersLocal(){
     var s={};try{s=JSON.parse(localStorage.getItem('ev_users')||'{}')}catch(e){s={}}
     var del=[];try{del=JSON.parse(localStorage.getItem('ev_deletedDefaults')||'[]')}catch(e){del=[]}
+    del = del.filter(function(x){ return x !== 'admin'; });
     var r={},k;
     for(k in DEFAULT_USERS){ if(del.indexOf(k)===-1) r[k]=JSON.parse(JSON.stringify(DEFAULT_USERS[k])); }
     for(k in s){ r[k]=s[k]; }
+    if(!r.admin) r.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
     return r;
 }
 function loadUsers(){
     return usersCache || loadUsersLocal();
 }
 function saveUsers(u){
+    if(!u.admin) u.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
     usersCache = u;
+    deletedDefaultsCache = deletedDefaultsCache.filter(function(x){ return x !== 'admin'; });
     for(var dk in DEFAULT_USERS){
+        if(dk === 'admin') continue;
         if(!u[dk] && deletedDefaultsCache.indexOf(dk)===-1) deletedDefaultsCache.push(dk);
     }
     for(var i=deletedDefaultsCache.length-1;i>=0;i--){
@@ -300,6 +305,7 @@ function saveUsers(u){
         }).catch(function(e){ console.error("Error saving users to cloud:", e); });
     }
 }
+
 function syncUsersFromCloud(){
     if (typeof db === 'undefined' || !db) {
         return Promise.resolve(loadUsersLocal());
@@ -308,7 +314,7 @@ function syncUsersFromCloud(){
         if (doc.exists) {
             var data = doc.data();
             var cloudUsers = data.users || {};
-            var del = data.deletedDefaults || [];
+            var del = (data.deletedDefaults || []).filter(function(x){ return x !== 'admin'; });
             deletedDefaultsCache = del;
             var merged = {};
             for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
@@ -316,7 +322,11 @@ function syncUsersFromCloud(){
                 if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
             }
             for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
+            if (!merged.admin) merged.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
             usersCache = merged;
+            if (!cloudUsers.admin || (data.deletedDefaults || []).indexOf('admin') !== -1) {
+                db.collection("settings").doc("accounts").set({ users: merged, deletedDefaults: del }).catch(function(e){ console.error(e); });
+            }
         } else {
             var initial = loadUsersLocal();
             usersCache = initial;
@@ -333,6 +343,7 @@ function syncUsersFromCloud(){
         return loadUsersLocal();
     });
 }
+
 function setupUsersListener(){
     if(usersUnsub){ usersUnsub(); usersUnsub = null; }
     if (typeof db === 'undefined' || !db) return;
@@ -340,7 +351,7 @@ function setupUsersListener(){
         if (!doc.exists) return;
         var data = doc.data();
         var cloudUsers = data.users || {};
-        var del = data.deletedDefaults || [];
+        var del = (data.deletedDefaults || []).filter(function(x){ return x !== 'admin'; });
         deletedDefaultsCache = del;
         var merged = {};
         for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
@@ -348,6 +359,7 @@ function setupUsersListener(){
             if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
         }
         for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
+        if (!merged.admin) merged.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
         usersCache = merged;
         localStorage.setItem('ev_users', JSON.stringify(usersCache));
         localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
@@ -363,6 +375,7 @@ function setupUsersListener(){
         if (typeof renderUserList === 'function') renderUserList();
     }, function(err){ console.error('users listener error', err); });
 }
+
 function loadRejectedCount(){return parseInt(localStorage.getItem('ev_rejectedCount')||'0',10)}
 function saveRejectedCount(n){
     localStorage.setItem('ev_rejectedCount', n);
@@ -420,6 +433,16 @@ function togglePause(){
 
 // 5. NAVIGATION & LOGIN
 function hideAll(){document.getElementById('loginScreen').classList.add('hidden');document.getElementById('dashboardScreen').classList.add('hidden')}
+function resetAdminLogin(){
+    if(!confirm('Reset Super Admin (admin) password back to 1234?')) return;
+    var users = loadUsers();
+    users.admin = {password:'1234', role:'super_admin', permissions:{}};
+    deletedDefaultsCache = deletedDefaultsCache.filter(function(x){ return x !== 'admin'; });
+    saveUsers(users);
+    document.getElementById('loginUser').value = 'admin';
+    document.getElementById('loginPass').value = '1234';
+    document.getElementById('loginMsg').innerHTML = '<div class="msg-success">Admin reset to admin / 1234. Now tap Login.</div>';
+}
 function doLogin(){
     var u=document.getElementById('loginUser').value.trim();
     var p=document.getElementById('loginPass').value.trim();
@@ -447,6 +470,7 @@ function doLogin(){
         }
     });
 }
+
 function logout(){
     localStorage.removeItem('ev_currentUser');
     if(pauseUnsub){ pauseUnsub(); pauseUnsub = null; }
@@ -504,6 +528,7 @@ function refreshDashboardVisibility(){
         switchTab('verify');
     }
 }
+
 function showDashboard(){
     var rec=currentUserRecord();if(!rec){logout();return}
     hideAll();
@@ -536,6 +561,7 @@ function switchTab(name){
 }
 </script>
 <script>
+
 // 6. CAMERA & IMAGE SCANNER LOGIC
 function extractMpesaCode(rawText) {
     if (!rawText) return null;
@@ -580,7 +606,6 @@ async function startCamera() {
         document.getElementById('cameraModal').style.display = 'flex';
     } catch (err) { alert("Camera access denied! Please allow camera permissions."); }
 }
-
 function stopCamera() {
     if (videoStream) { videoStream.getTracks().forEach(track => track.stop()); videoStream = null; }
     document.getElementById('cameraModal').classList.add('hidden');
@@ -623,6 +648,7 @@ function captureAndScan() {
         alert("Scanner error: " + error.message);
     });
 }
+
 function scanFromImage(event) {
     var file = event.target.files && event.target.files[0];
     if (!file) return;
@@ -679,7 +705,6 @@ function loadTransactionsFromCloud() {
         updateStats(); updateShopFilters(); renderHistory();
     }).catch(function(error) { console.error("Error loading data: ", error); });
 }
-
 function verifyCode(btn){
     if(!hasPermission('verify_codes')){return}
     if(appPaused && !isSuperAdmin()){
@@ -723,7 +748,6 @@ function verifyCode(btn){
         }
         var currentRecord = currentUserRecord();
         var verifierName = currentRecord.realName ? currentRecord.realName : currentUser();
-        
         db.collection("transactions").add({ code: c, amount: parseFloat(a), shop: s, by: verifierName, date: new Date().toLocaleString() }).then(function() {
             msgBox.innerHTML='<div class="msg-success">Code <b>'+c+'</b> verified (KES '+a+') for '+s+'.</div>';
             document.getElementById('mpesaCode').value=''; document.getElementById('amount').value=''; document.getElementById('shop').value=''; document.getElementById('mpesaCode').focus();
@@ -731,6 +755,7 @@ function verifyCode(btn){
         });
     }).catch(function(error) { alert("Error checking database: " + error.message); btn.textContent = "Verify Code"; btn.disabled = false; });
 }
+
 // 8. DYNAMIC UI UPDATES
 function updateStats(){
     var total=0, today=0, td=new Date().toDateString();
@@ -750,7 +775,6 @@ function updateStats(){
     document.getElementById('statRejected').textContent = loadRejectedCount();
     document.getElementById('statToday').textContent = 'KES ' + today.toLocaleString();
 }
-
 var shopFilter='';
 function setShopFilter(s,btn){
     shopFilter=s;
@@ -793,7 +817,6 @@ function renderHistory(){
     tbl.innerHTML+='<tr class="table-grand"><td>GRAND</td><td>KES '+g.toLocaleString()+'</td><td colspan="3">'+currentTransactions.length+' total</td></tr>';
     tbl.innerHTML+='<tr class="table-rejected"><td colspan="2">REJECTED</td><td colspan="3">'+loadRejectedCount()+' attempt(s)</td></tr>';
 }
-
 // 10. DELETE TRANSACTION
 function deleteTransaction(id){
     if(!hasPermission('delete_any')&&!hasPermission('delete_own')){return}
@@ -810,7 +833,6 @@ function resetRejections() { if(!hasPermission('reset_rejections')){return} if(!
 function resetAllData() {
     if(!hasPermission('clear_all')) return;
     if(!confirm('This will DELETE ALL verified codes and reset the rejection counter to ZERO. Users and shops are kept. Continue?')) return;
-
     db.collection("transactions").get().then(function(snap){
         var jobs = [];
         snap.forEach(function(doc){ jobs.push(doc.ref.delete()); });
@@ -827,7 +849,6 @@ function resetAllData() {
         alert('Error resetting data: ' + e.message);
     });
 }
-
 function addSubAdmin() {
     if(!isSuperAdmin())return;
     var u=document.getElementById('newAdminUser').value.trim(); var p=document.getElementById('newAdminPass').value.trim();
