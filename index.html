@@ -46,6 +46,7 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
 .table-grand { background: #16a34a; color: white; font-weight: bold; }
 .table-rejected { background: #7f1d1d; color: #fecaca; font-weight: bold; }.msg-error { background: rgba(127,29,29,0.5); border: 1px solid #ef4444; color: #fecaca; padding: 12px; border-radius: 10px; margin: 12px 0; font-size: 13px; font-weight: bold; }
 .msg-success { background: rgba(20,83,45,0.5); border: 1px solid #22c55e; color: #bbf7d0; padding: 12px; border-radius: 10px; margin: 12px 0; font-size: 13px; font-weight: bold; }
+.hint { font-size: 11px; color: #94a3b8; margin: 4px 0 10px 0; line-height: 1.4; background: #0f172a; padding: 8px 10px; border-radius: 8px; border: 1px dashed #334155; }
 .filter-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .filter-btn { padding: 8px 14px; font-size: 12px; background: #0f172a; border: 1px solid #334155; border-radius: 20px; color: #94a3b8; cursor: pointer; width: auto; margin: 0; font-weight: 600; box-shadow: none; }
 .filter-btn.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
@@ -58,13 +59,14 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
 .role-tag { padding: 4px 10px; border-radius: 12px; font-size: 10px; font-weight: bold; }
 .role-tag.super { background: #16a34a; color: white; }
 .role-tag.sub { background: #475569; color: white; }
-.footer { text-align: center; font-size: 12px; color: #475569; padding: 30px 0 20px; font-weight: 500; user-select: none; }
+.footer { text-align: center; font-size: 12px; color: #475569; padding: 30px 0 20px; font-weight: 500; user-select: none; cursor: pointer; }
 .footer b { color: #38bdf8; }
 .hidden { display: none; }
 #errorBanner { background: #dc3545; color: white; padding: 10px; text-align: center; font-weight: bold; display: none; font-size: 14px; }
 </style>
 </head>
-<body><div id="errorBanner"></div>
+<body>
+<div id="errorBanner"></div>
 <div id="pausedScreen" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#0f172a; z-index:9998; align-items:center; justify-content:center; flex-direction:column; padding:30px; text-align:center;">
     <div style="font-size:64px;">⏸️</div>
     <h2 style="color:#f97316; margin:10px 0;">App Paused</h2>
@@ -76,7 +78,6 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
         <div class="brand">E-verifications<small>Powered by E. Kereu</small></div>
         <span class="badge" id="roleBadge">Not logged in</span>
     </div>
-
     <div class="clock-card">
         <div class="clock-wrap">
             <div class="clock-face"></div>
@@ -98,29 +99,33 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
         <button onclick="doLogin()">Login</button>
     </div>
 </div>
-
 <div id="dashboardScreen" class="hidden">
     <div class="stats-grid">
         <div class="stat-box"><div class="stat-label">Total Codes</div><div class="stat-value blue" id="statCodes">0</div></div>
         <div class="stat-box"><div class="stat-label">Total Amount</div><div class="stat-value green" id="statAmount">KES 0</div></div>
         <div class="stat-box"><div class="stat-label">Rejections</div><div class="stat-value red" id="statRejected">0</div></div>
         <div class="stat-box"><div class="stat-label">Today</div><div class="stat-value yellow" id="statToday">KES 0</div></div>
-    </div><div class="tabs">
-    <button class="tab active" id="tabBtnVerify" onclick="switchTab('verify')">Verify</button>
-    <button class="tab" id="tabBtnHistory" onclick="switchTab('history')">History</button>
-    <button class="tab hidden" id="tabBtnAdmin" onclick="switchTab('admin')">Admin</button>
-</div>
-
+    </div>
+    <div class="tabs">
+        <button class="tab active" id="tabBtnVerify" onclick="switchTab('verify')">Verify</button>
+        <button class="tab" id="tabBtnHistory" onclick="switchTab('history')">History</button>
+        <button class="tab hidden" id="tabBtnAdmin" onclick="switchTab('admin')">Admin</button>
+    </div>
 <div id="tab-verify">
     <div class="card" id="verifyCard">
         <h3>Verify M-PESA Code</h3>
         <div id="verifyMsg"></div>
+        <div class="hint">
+            Tap <b>📷</b> for live camera or <b>🖼️</b> to upload an M-PESA SMS screenshot.<br>
+            Valid code = <b>exactly 10 characters</b> (letters + numbers, e.g. <b>SJX4K9M2AB</b>). Make sure the SMS text with the code is clear.
+        </div>
         <div style="display: flex; gap: 8px;">
-            <input type="text" id="mpesaCode" placeholder="M-PESA Code" style="text-transform:uppercase; flex:1; min-width:0;" maxlength="10">
+            <input type="text" id="mpesaCode" placeholder="10-char M-PESA Code" style="text-transform:uppercase; flex:1; min-width:0;" maxlength="10">
             <button onclick="startCamera()" class="btn-gray" style="width: auto; margin: 8px 0; padding: 14px 14px; font-size: 20px;">📷</button>
             <button onclick="document.getElementById('imageUpload').click()" class="btn-gray" style="width: auto; margin: 8px 0; padding: 14px 14px; font-size: 20px;">🖼️</button>
             <input type="file" id="imageUpload" accept="image/*" onchange="scanFromImage(event)" style="display:none;">
-        </div>        <div id="scanStatus" style="font-size: 12px; color: #38bdf8; font-weight: bold; margin-bottom: 10px;"></div>
+        </div>
+        <div id="scanStatus" style="font-size: 12px; color: #38bdf8; font-weight: bold; margin-bottom: 10px;"></div>
         <input type="number" id="amount" placeholder="Amount (KES)">
         <select id="shop">
             <option value="">-- Select Shop --</option>
@@ -128,7 +133,6 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
         <button onclick="verifyCode(this)">Verify Code</button>
     </div>
 </div>
-
 <div id="tab-history" class="hidden">
     <div class="card" id="historyCard">
         <h3>Verification History</h3>
@@ -141,7 +145,8 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
             <tr><th>Code</th><th>Amt</th><th>Shop</th><th>By</th><th></th></tr>
         </table>
     </div>
-</div><div id="tab-admin" class="hidden">
+</div>
+<div id="tab-admin" class="hidden">
     <div class="card" id="adminToolsCard">
         <h3>Admin Tools</h3>
         <button id="btnResetRej" class="btn-gray hidden" onclick="resetRejections()" style="margin-bottom:8px">Reset Rejection Counter</button>
@@ -149,6 +154,7 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
     </div>
     <div class="card" id="manageCard">
         <h3>Add New Sub-Admin</h3>
+        <div id="addAdminMsg"></div>
         <input type="text" id="newAdminUser" placeholder="Username (min 3 chars)">
         <input type="password" id="newAdminPass" placeholder="Password (min 4 chars)">
         <button onclick="addSubAdmin()">Add Sub-Admin</button>
@@ -158,7 +164,8 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
         <div id="pauseMsg"></div>
         <p style="font-size:13px;color:#cbd5e1;margin:0 0 10px 0;">When paused, every Sub-Admin is blocked from using the app. You stay in control.</p>
         <button id="btnPauseToggle" onclick="togglePause()" class="btn-orange">Pause App</button>
-    </div><div class="card">
+    </div>
+<div class="card">
     <h3>Users &amp; Permissions</h3>
     <div id="userList"></div>
     <button class="btn-red" onclick="removeAllSubAdmins()" style="margin-top:12px;">Remove ALL Sub-Admins</button>
@@ -169,7 +176,8 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
     <input type="text" id="newShopName" placeholder="Enter new shop name">
     <button onclick="addNewShop()" class="btn-orange">Add Shop</button>
     <ul id="shopListDisplay" style="margin-top: 15px; padding-left: 20px; color: #cbd5e1; font-size: 14px;"></ul>
-</div>    <div class="card" id="stepDownCard">
+</div>
+    <div class="card" id="stepDownCard">
         <h3>Step Down</h3>
         <button class="btn-orange" onclick="stepDown()">Step Down as Super Admin</button>
     </div>
@@ -180,21 +188,19 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
         <input type="text" id="premiumCode" placeholder="Enter Activation Code" style="text-transform: uppercase;">
         <button onclick="activatePremium()" class="btn-orange">Activate Premium</button>
     </div>
-</div>
-
-<div class="card">
-    <h3>My Profile</h3>
-    <div id="profileMsg"></div>
-    <input type="text" id="profileName" placeholder="Enter your real name">
-    <button onclick="updateProfileName()" class="btn-gray">Update Name</button>
 </div>        <div class="card">
+            <h3>My Profile</h3>
+            <div id="profileMsg"></div>
+            <input type="text" id="profileName" placeholder="Enter your real name">
+            <button onclick="updateProfileName()" class="btn-gray">Update Name</button>
+        </div>
+        <div class="card">
             <h3>Change My Password</h3>
             <div id="pwdMsg"></div>
             <input type="password" id="currentPwd" placeholder="Current Password">
             <input type="password" id="newPwd" placeholder="New Password (min 4 chars)">
             <button onclick="changePassword()" class="btn-orange">Update Password</button>
         </div>
-
         <button onclick="logout()" class="btn-red" style="margin-top:10px">Logout</button>
     </div>
     <div class="footer" onclick="secretAdminTap()">Powered by <b>E. Kereu</b></div>
@@ -211,18 +217,16 @@ th { color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercas
     <div style="padding: 20px; background: rgba(0,0,0,0.8); display: flex; justify-content: center;">
         <button onclick="captureAndScan()" class="btn-orange" style="width: 80%; padding: 15px; font-size: 18px;">📸 Capture & Scan</button>
     </div>
-</div><script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
-// 1. ERROR BANNER
 window.onerror = function(msg, url, line) {
     var b = document.getElementById('errorBanner');
     if(b) { b.style.display = 'block'; b.textContent = 'ERROR: ' + msg + ' (Line ' + line + ')'; }
     return false;
 };
-
-// 2. THE CLOCK
 (function(){
     var hh=document.getElementById('hourHand'),mh=document.getElementById('minuteHand'),sh=document.getElementById('secondHand'),dt=document.getElementById('digitalTime'),dd=document.getElementById('digitalDate');
     function p(n){return n<10?'0'+n:''+n}
@@ -237,8 +241,6 @@ window.onerror = function(msg, url, line) {
     }
     tick();setInterval(tick,1000);
 })();
-
-// 3. FIREBASE CONFIGURATION
 var firebaseConfig = { 
     apiKey: "AIzaSyAn-q1styZwhPrUdZXKb063fAE2HOSF8jk", 
     authDomain: "e-verifications-a06b3.firebaseapp.com", 
@@ -256,8 +258,6 @@ try {
 } catch (e) {
     console.error("Firebase init error:", e);
 }
-
-// 4. GLOBAL VARIABLES & STORAGE
 var ALL_PERMISSIONS={verify_codes:'Verify M-PESA codes',view_history:'View verification history',delete_own:'Delete codes they entered',delete_any:'Delete any code',reset_rejections:'Reset rejection counter',clear_all:'Clear ALL data',download_excel:'Download Excel (CSV)'};
 var DEFAULT_USERS={'admin':{password:'1234',role:'super_admin',permissions:{}},'sub1':{password:'pass',role:'sub_admin',permissions:{verify_codes:true,view_history:true}}};
 var currentTransactions = [];
@@ -268,7 +268,7 @@ var usersCache = null;
 var deletedDefaultsCache = [];
 try { deletedDefaultsCache = JSON.parse(localStorage.getItem('ev_deletedDefaults') || '[]'); } catch(e) { deletedDefaultsCache = []; }
 var usersUnsub = null;
-
+var shopFilter = '';
 function loadUsersLocal(){
     var s={};try{s=JSON.parse(localStorage.getItem('ev_users')||'{}')}catch(e){s={}}
     var del=[];try{del=JSON.parse(localStorage.getItem('ev_deletedDefaults')||'[]')}catch(e){del=[]}
@@ -283,10 +283,33 @@ function loadUsers(){
     return usersCache || loadUsersLocal();
 }
 
-function syncUsersFromCloud(){
-    if (typeof db === 'undefined' || !db) {
-        return Promise.resolve(loadUsersLocal());
+function saveUsers(u){
+    if(!u.admin) u.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
+    usersCache = JSON.parse(JSON.stringify(u));
+    deletedDefaultsCache = deletedDefaultsCache.filter(function(x){ return x !== 'admin'; });
+    for(var dk in DEFAULT_USERS){
+        if(dk === 'admin') continue;
+        if(!usersCache[dk] && deletedDefaultsCache.indexOf(dk)===-1) deletedDefaultsCache.push(dk);
     }
+    for(var i=deletedDefaultsCache.length-1;i>=0;i--){
+        if(usersCache[deletedDefaultsCache[i]]) deletedDefaultsCache.splice(i,1);
+    }
+    localStorage.setItem('ev_users', JSON.stringify(usersCache));
+    localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
+    if (typeof db !== 'undefined' && db) {
+        return db.collection("settings").doc("accounts").set({
+            users: usersCache,
+            deletedDefaults: deletedDefaultsCache
+        }).catch(function(e){
+            console.error("Error saving users to cloud:", e);
+            throw e;
+        });
+    }
+    return Promise.resolve();
+}
+
+function syncUsersFromCloud(){
+    if (typeof db === 'undefined' || !db) return Promise.resolve(loadUsersLocal());
     return db.collection("settings").doc("accounts").get().then(function(doc){
         if (doc.exists) {
             var data = doc.data();
@@ -301,9 +324,6 @@ function syncUsersFromCloud(){
             for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
             if (!merged.admin) merged.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
             usersCache = merged;
-            if (!cloudUsers.admin || (data.deletedDefaults || []).indexOf('admin') !== -1) {
-                db.collection("settings").doc("accounts").set({ users: merged, deletedDefaults: del }).catch(function(e){ console.error(e); });
-            }
         } else {
             var initial = loadUsersLocal();
             usersCache = initial;
@@ -325,21 +345,21 @@ function setupUsersListener(){
     if(usersUnsub){ usersUnsub(); usersUnsub = null; }
     if (typeof db === 'undefined' || !db) return;
     usersUnsub = db.collection("settings").doc("accounts").onSnapshot(function(doc){
-if (!doc.exists) return;
-var data = doc.data();
-var cloudUsers = data.users || {};
-var del = (data.deletedDefaults || []).filter(function(x){ return x !== 'admin'; });
-deletedDefaultsCache = del;
-var merged = {};
-for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
-for (var k in DEFAULT_USERS) {
-    if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
-}
-for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
-if (!merged.admin) merged.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
-usersCache = merged;
-localStorage.setItem('ev_users', JSON.stringify(usersCache));
-localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
+        if (!doc.exists) return;
+        var data = doc.data();
+        var cloudUsers = data.users || {};
+        var del = (data.deletedDefaults || []).filter(function(x){ return x !== 'admin'; });
+        deletedDefaultsCache = del;
+        var merged = {};
+        for (var u in cloudUsers) { merged[u] = cloudUsers[u]; }
+        for (var k in DEFAULT_USERS) {
+            if (del.indexOf(k) === -1 && !merged[k]) merged[k] = JSON.parse(JSON.stringify(DEFAULT_USERS[k]));
+        }
+        for (var i = 0; i < del.length; i++) { delete merged[del[i]]; }
+        if (!merged.admin) merged.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
+        usersCache = merged;
+        localStorage.setItem('ev_users', JSON.stringify(usersCache));
+        localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache));
         var cu = currentUser();
         if (cu) {
             if (!usersCache[cu]) {
@@ -352,7 +372,6 @@ localStorage.setItem('ev_deletedDefaults', JSON.stringify(deletedDefaultsCache))
         if (typeof renderUserList === 'function') renderUserList();
     }, function(err){ console.error('users listener error', err); });
 }
-
 function loadRejectedCount(){return parseInt(localStorage.getItem('ev_rejectedCount')||'0',10)}
 function saveRejectedCount(n){
     localStorage.setItem('ev_rejectedCount', n);
@@ -361,13 +380,11 @@ function saveRejectedCount(n){
             .catch(function(e){ console.error("Error saving rejected count:", e); });
     }
 }
-
 function currentUser(){return localStorage.getItem('ev_currentUser')}
 function currentUserRecord(){var u=currentUser();if(!u)return null;return loadUsers()[u]||null}
 function isSuperAdmin(){var r=currentUserRecord();return r&&r.role==='super_admin'}
 function hasPermission(p){var r=currentUserRecord();if(!r)return false;if(r.role==='super_admin')return true;return r.permissions&&r.permissions[p]===true}
 function isPremiumActive(){return localStorage.getItem('ev_premium_unlocked')==='true'}
-
 function setupPauseListener(){
     if(pauseUnsub){ pauseUnsub(); pauseUnsub = null; }
     if (typeof db === 'undefined' || !db) return;
@@ -396,11 +413,8 @@ function applyPauseState(paused){
         : '<div class="msg-success">App is active.</div>';
     var screen = document.getElementById('pausedScreen');
     if(screen){
-        if(paused && !isSuperAdmin()){
-            screen.style.display = 'flex';
-        } else {
-            screen.style.display = 'none';
-        }
+        if(paused && !isSuperAdmin()){ screen.style.display = 'flex'; }
+        else { screen.style.display = 'none'; }
     }
 }
 function togglePause(){
@@ -409,10 +423,7 @@ function togglePause(){
     db.collection("settings").doc("app").set({ paused: newState }, { merge: true })
         .catch(function(e){ alert('Error: ' + e.message); });
 }
-
-// 5. NAVIGATION & LOGIN
 function hideAll(){document.getElementById('loginScreen').classList.add('hidden');document.getElementById('dashboardScreen').classList.add('hidden')}
-
 var _secretTapCount = 0;
 var _secretTapTimer = null;
 function secretAdminTap(){
@@ -425,6 +436,7 @@ function secretAdminTap(){
         resetAdminLogin();
     }
 }
+
 function resetAdminLogin(){
     if(!confirm('Reset Super Admin (admin) password back to 1234?')) return;
     var users = loadUsers();
@@ -435,7 +447,6 @@ function resetAdminLogin(){
     document.getElementById('loginPass').value = '1234';
     document.getElementById('loginMsg').innerHTML = '<div class="msg-success">Admin reset to admin / 1234. Now tap Login.</div>';
 }
-
 function doLogin(){
     var u=document.getElementById('loginUser').value.trim();
     var p=document.getElementById('loginPass').value.trim();
@@ -475,46 +486,27 @@ function logout(){
     var b=document.getElementById('roleBadge');
     b.textContent='Not logged in';b.className='badge';
 }
-
 function refreshDashboardVisibility(){
     var rec=currentUserRecord(); if(!rec) return;
     var displayName = rec.realName ? rec.realName : currentUser();
     var b=document.getElementById('roleBadge');
     if(rec.role==='super_admin'){b.textContent='SUPER ADMIN (' + displayName + ')';b.className='badge super'}else{b.textContent='SUB ADMIN (' + displayName + ')';b.className='badge sub'}
-    
     var ht=hasPermission('reset_rejections')||hasPermission('clear_all');
     var showAdminTab = isSuperAdmin() || ht;
-    if(showAdminTab){
-        document.getElementById('tabBtnAdmin').classList.remove('hidden');
-    }else{
-        document.getElementById('tabBtnAdmin').classList.add('hidden');
-    }
-if(isSuperAdmin()){
-    document.getElementById('manageCard').classList.remove('hidden');
-    document.getElementById('stepDownCard').classList.remove('hidden');
-    document.getElementById('pauseCard').classList.remove('hidden');
-    document.getElementById('manageShopsCard').classList.remove('hidden');
-}else{
-    document.getElementById('manageCard').classList.add('hidden');
-    document.getElementById('stepDownCard').classList.add('hidden');
-    document.getElementById('pauseCard').classList.add('hidden');
-    document.getElementById('manageShopsCard').classList.add('hidden');
-}
-
-if(hasPermission('download_excel')) {
-    document.getElementById('btnDownloadExcel').classList.remove('hidden');
-} else {
-    document.getElementById('btnDownloadExcel').classList.add('hidden');
-}    var tc=document.getElementById('adminToolsCard');
+    document.getElementById('tabBtnAdmin').classList.toggle('hidden', !showAdminTab);
+    document.getElementById('manageCard').classList.toggle('hidden', !isSuperAdmin());
+    document.getElementById('stepDownCard').classList.toggle('hidden', !isSuperAdmin());
+    document.getElementById('pauseCard').classList.toggle('hidden', !isSuperAdmin());
+    document.getElementById('manageShopsCard').classList.toggle('hidden', !isSuperAdmin());
+    document.getElementById('btnDownloadExcel').classList.toggle('hidden', !hasPermission('download_excel'));
+    var tc=document.getElementById('adminToolsCard');
     if(ht){
         tc.classList.remove('hidden');
         document.getElementById('btnResetRej').classList.toggle('hidden',!hasPermission('reset_rejections'));
         document.getElementById('btnClearAll').classList.toggle('hidden',!hasPermission('clear_all'));
     }else tc.classList.add('hidden');
-    
     document.getElementById('verifyCard').classList.toggle('hidden',!hasPermission('verify_codes'));
     document.getElementById('historyCard').classList.toggle('hidden',!hasPermission('view_history'));
-
     if(!showAdminTab && !document.getElementById('tab-admin').classList.contains('hidden')){
         switchTab('verify');
     }
@@ -530,6 +522,9 @@ function showDashboard(){
     if(typeof loadShopsFromCloud === 'function') loadShopsFromCloud();
     setupPauseListener();
     setupUsersListener();
+    if(navigator.onLine && typeof db !== 'undefined' && db){
+        syncUsersFromCloud().then(function(){ if(typeof renderUserList==='function') renderUserList(); });
+    }
     switchTab('verify');
 }
 function switchTab(name){
@@ -552,43 +547,140 @@ function switchTab(name){
 }
 </script>
 <script>
+var _ocrWorkerPromise = null;
+function getOcrWorker(statusEl) {
+    if (_ocrWorkerPromise) return _ocrWorkerPromise;
+    if (typeof Tesseract === 'undefined') return Promise.reject(new Error("Tesseract not loaded"));
+    statusEl.innerHTML = "⏳ Loading OCR engine (first time only)...";
+    if (Tesseract.createWorker) {
+        _ocrWorkerPromise = Tesseract.createWorker('eng', 1, {
+            logger: function(m){
+                if (m.status === 'recognizing text' && statusEl) {
+                    statusEl.innerHTML = "⏳ Reading text: " + Math.round((m.progress||0)*100) + "%";
+                }
+            }
+        }).then(function(worker){
+            try { worker.setParameters({ tessedit_pageseg_mode: '6' }); } catch(e){}
+            return worker;
+        }).catch(function(err){
+            console.warn("createWorker fallback:", err);
+            _ocrWorkerPromise = null;
+            return null;
+        });
+    } else {
+        _ocrWorkerPromise = Promise.resolve(null);
+    }
+    return _ocrWorkerPromise;
+}
+function makeEnhancedCanvas(img) {
+    var maxDim = 1100;
+    var w = img.width, h = img.height;
+    var scale = 1;
+    if (Math.max(w,h) > maxDim) scale = maxDim / Math.max(w,h);
+    else if (Math.max(w,h) < 700) scale = 700 / Math.max(w,h);
+    var cw = Math.round(w * scale), ch = Math.round(h * scale);
+    var canvas = document.createElement('canvas');
+    canvas.width = cw; canvas.height = ch;
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, cw, ch);
+    try {
+        var imgData = ctx.getImageData(0, 0, cw, ch);
+        var d = imgData.data;
+        for (var i = 0; i < d.length; i += 4) {
+            var gray = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+            gray = (gray - 128) * 1.6 + 128;
+            if (gray < 0) gray = 0;
+            if (gray > 255) gray = 255;
+            d[i] = d[i+1] = d[i+2] = gray;
+            d[i+3] = 255;
+        }
+        ctx.putImageData(imgData, 0, 0);
+    } catch(e) { console.warn("Canvas enhance skipped:", e); }
+    return canvas;
+}
 
-// 6. CAMERA & IMAGE SCANNER LOGIC
+function isValidMpesaToken(t) {
+    if (!t || t.length !== 10) return false;
+    if (!/^[A-Z][A-Z0-9]{9}$/.test(t)) return false;
+    if (/^0\d{9}$/.test(t)) return false;
+    if (/^254\d+$/.test(t)) return false;
+    var letters = (t.match(/[A-Z]/g) || []).length;
+    var digits = (t.match(/[0-9]/g) || []).length;
+    if (letters < 2 || digits < 1) return false;
+    if (/(KSH|KES|CONF|TRAN|SENT|BALA|RECE|SHIL|CUST|SAFA|MPES|PAY|ACCO|VOUC|MESS|STAT|WITH|DEPO)/.test(t)) return false;
+    return true;
+}
+function fixLookalikes(t) {
+    if (!t || t.length !== 10) return t;
+    var map = { 'O':'0', 'I':'1', 'L':'1', 'Z':'2', 'S':'5', 'B':'8', 'G':'6', 'T':'7', 'A':'4', 'Q':'0', 'D':'0' };
+    var digits = (t.match(/[0-9]/g) || []).length;
+    if (digits >= 2) return t;
+    for (var start = 2; start <= 3; start++) {
+        var arr = t.split('');
+        for (var i = start; i < 10; i++) {
+            if (map[arr[i]]) arr[i] = map[arr[i]];
+        }
+        var fixed = arr.join('');
+        if (isValidMpesaToken(fixed)) return fixed;
+    }
+    return t;
+}
+
 function extractMpesaCode(rawText) {
     if (!rawText) return null;
-    var clean = rawText.toUpperCase().replace(/[^A-Z0-9\s]/g, ' ');
+    var clean = rawText.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
     var tokens = clean.split(/\s+/).filter(function(t){ return t.length > 0; });
-    var badPrefixes = ['KSH','KES','SMS','MPS','CON','TRA','BAL','DAT','TIM','PAY','NAI','NEW','TOT','AMO'];
-    function isGoodCode(t){
-        if (t.length !== 10) return false;
-        if (!/^[A-Z][A-Z0-9]{9}$/.test(t)) return false;
-        if (!/[0-9]/.test(t)) return false;
-        if (!/[A-Z]/.test(t)) return false;
-        if (/^0\d{9}$/.test(t)) return false;
-        if (/^254\d{9}$/.test(t)) return false;
-        for (var p=0;p<badPrefixes.length;p++){
-            if (t.indexOf(badPrefixes[p]) === 0) return false;
+    for (var i = 0; i < tokens.length; i++) {
+        var t = tokens[i];
+        if (t.length === 10) {
+            if (isValidMpesaToken(t)) return t;
+            var fixed = fixLookalikes(t);
+            if (fixed !== t && isValidMpesaToken(fixed)) return fixed;
+        } else if (t.length > 10) {
+            for (var w = 0; w <= t.length - 10; w++) {
+                var sub = t.substr(w, 10);
+                if (isValidMpesaToken(sub)) return sub;
+                var subFixed = fixLookalikes(sub);
+                if (subFixed !== sub && isValidMpesaToken(subFixed)) return subFixed;
+            }
         }
-        if (!/^[A-Z]{2}/.test(t)) return false;
-        return true;
     }
-    for (var i=0;i<tokens.length;i++){
-        if (isGoodCode(tokens[i])) return tokens[i];
-    }
-    for (var j=0;j<tokens.length-1;j++){
-        var joined = tokens[j] + tokens[j+1];
-        if (isGoodCode(joined)) return joined;
-    }
-    var compact = clean.replace(/\s+/g, '');
-    var matches = compact.match(/[A-Z]{2}[A-Z0-9]{8}/g);
-    if (matches){
-        for (var m=0;m<matches.length;m++){
-            if (isGoodCode(matches[m])) return matches[m];
+    for (var a = 0; a < tokens.length; a++) {
+        var acc = tokens[a];
+        if (acc.length > 12) continue;
+        for (var b = a + 1; b < tokens.length; b++) {
+            acc += tokens[b];
+            if (acc.length >= 10) {
+                for (var w2 = 0; w2 <= acc.length - 10; w2++) {
+                    var sub2 = acc.substr(w2, 10);
+                    if (isValidMpesaToken(sub2)) return sub2;
+                    var sub2Fixed = fixLookalikes(sub2);
+                    if (sub2Fixed !== sub2 && isValidMpesaToken(sub2Fixed)) return sub2Fixed;
+                }
+            }
+            if (acc.length > 12) break;
         }
     }
     return null;
 }
 
+async function runOcrOnCanvas(canvas, statusEl) {
+    statusEl.innerHTML = "⏳ Preparing image...";
+    var worker = null;
+    try { worker = await getOcrWorker(statusEl); } catch(e) { worker = null; }
+    if (worker && worker.recognize) {
+        var res = await worker.recognize(canvas);
+        return (res && res.data && res.data.text) ? res.data.text : '';
+    }
+    var res2 = await Tesseract.recognize(canvas, 'eng', {
+        logger: function(m){
+            if (m.status === 'recognizing text' && statusEl) {
+                statusEl.innerHTML = "⏳ Reading text: " + Math.round((m.progress||0)*100) + "%";
+            }
+        }
+    });
+    return (res2 && res2.data && res2.data.text) ? res2.data.text : '';
+}
 async function startCamera() {
     try {
         videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -603,42 +695,33 @@ function stopCamera() {
     document.getElementById('cameraModal').style.display = 'none';
 }
 
-function captureAndScan() {
+async function captureAndScan() {
     var video = document.getElementById('cameraVideo');
     var tempCanvas = document.createElement('canvas');
     var tempCtx = tempCanvas.getContext('2d');
     var videoWidth = video.videoWidth; var videoHeight = video.videoHeight;
     var boxWidth = videoWidth * 0.85; var boxHeight = videoHeight * 0.20;
     var startX = (videoWidth - boxWidth) / 2; var startY = (videoHeight - boxHeight) / 2;
-
     tempCanvas.width = boxWidth; tempCanvas.height = boxHeight;
     tempCtx.drawImage(video, startX, startY, boxWidth, boxHeight, 0, 0, boxWidth, boxHeight);
     stopCamera();
-
-    var finalCanvas = document.createElement('canvas');
-    finalCanvas.width = boxWidth * 2; finalCanvas.height = boxHeight * 2;
-    var finalCtx = finalCanvas.getContext('2d');
-    finalCtx.filter = 'grayscale(1) contrast(2)';
-    finalCtx.drawImage(tempCanvas, 0, 0, boxWidth, boxHeight, 0, 0, finalCanvas.width, finalCanvas.height);
-
+    var finalCanvas = makeEnhancedCanvas(tempCanvas);
     var status = document.getElementById('scanStatus');
-    status.innerHTML = "⏳ Enhancing image and scanning...";
-
-    Tesseract.recognize(finalCanvas, 'eng', {
-        logger: m => { if (m.status === 'recognizing text') status.innerHTML = "⏳ Reading text: " + Math.round(m.progress * 100) + "%"; }
-    }).then(({ data: { text } }) => {
+    status.innerHTML = "⏳ Scanning...";
+    try {
+        var text = await runOcrOnCanvas(finalCanvas, status);
         var found = extractMpesaCode(text);
         if (found) {
             document.getElementById('mpesaCode').value = found;
             status.innerHTML = "✅ Code found: " + found;
         } else {
-            status.innerHTML = "❌ Could not find a valid M-PESA code.";
-            alert("Could not read the code clearly. Make sure it is inside the blue box.");
+            status.innerHTML = "❌ Could not find a 10-char M-PESA code.";
+            alert("Could not find a valid 10-character M-PESA code. Make sure the code is inside the blue box and clearly visible.");
         }
-    }).catch(function(error) {
+    } catch (error) {
         status.innerHTML = "❌ Scanner failed. Check internet.";
         alert("Scanner error: " + error.message);
-    });
+    }
 }
 
 function scanFromImage(event) {
@@ -646,39 +729,26 @@ function scanFromImage(event) {
     if (!file) return;
     var status = document.getElementById('scanStatus');
     status.innerHTML = "⏳ Loading picture...";
-
     var reader = new FileReader();
     reader.onload = function(e) {
         var img = new Image();
         img.onload = function() {
-            var canvas = document.createElement('canvas');
-            var scale = img.width < 800 ? 2 : 1;
-            canvas.width = img.width * scale;
-            canvas.height = img.height * scale;
-            var ctx = canvas.getContext('2d');
-            ctx.filter = 'grayscale(1) contrast(1.8)';
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
+            var canvas = makeEnhancedCanvas(img);
             status.innerHTML = "⏳ Scanning picture...";
-            Tesseract.recognize(canvas, 'eng', {
-                logger: m => {
-                    if (m.status === 'recognizing text') {
-                        status.innerHTML = "⏳ Reading text: " + Math.round(m.progress * 100) + "%";
-                    }
-                }
-            }).then(({ data: { text } }) => {
+            runOcrOnCanvas(canvas, status).then(function(text){
                 var found = extractMpesaCode(text);
                 if (found) {
                     document.getElementById('mpesaCode').value = found;
                     status.innerHTML = "✅ Code found from image: " + found;
                 } else {
-                    status.innerHTML = "❌ No valid M-PESA code found in the picture.";
-                    alert("Could not find a valid M-PESA code in that image. Make sure the SMS text is clear.");
+                    var snippet = (text || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+                    status.innerHTML = "❌ No valid 10-char M-PESA code found. Try a clearer screenshot.";
+                    alert("Could not find a valid 10-character M-PESA code in that image.\nMake sure the SMS showing the code is clear and not cropped.\n" + (snippet ? "OCR saw: " + snippet : ""));
                 }
-            }).catch(function(error) {
+            }).catch(function(error){
                 status.innerHTML = "❌ Scan failed. Check internet.";
                 alert("Scanner error: " + error.message);
-            }).finally(function() {
+            }).finally(function(){
                 event.target.value = '';
             });
         };
@@ -687,7 +757,6 @@ function scanFromImage(event) {
     reader.readAsDataURL(file);
 }
 
-// 7. CLOUD DATABASE (FIRESTORE)
 function loadTransactionsFromCloud() {
     if (typeof db === 'undefined' || !db) return;
     db.collection("transactions").get().then(function(querySnapshot) {
@@ -697,7 +766,6 @@ function loadTransactionsFromCloud() {
         updateStats(); updateShopFilters(); renderHistory();
     }).catch(function(error) { console.error("Error loading data: ", error); });
 }
-
 function verifyCode(btn){
     if(!hasPermission('verify_codes')){return}
     if(appPaused && !isSuperAdmin()){
@@ -711,23 +779,23 @@ function verifyCode(btn){
     var s = document.getElementById('shop').value;
     var msgBox = document.getElementById('verifyMsg');
     var inputBox = document.getElementById('mpesaCode');
-if(!c || !a || !s){ msgBox.innerHTML='<div class="msg-error">Please fill all fields.</div>'; return; }
-if(c.length !== 10){
-    inputBox.style.borderColor = '#ef4444'; inputBox.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.3)';
-    setTimeout(function() { inputBox.style.borderColor = '#334155'; inputBox.style.boxShadow = 'none'; }, 2000);
-    msgBox.innerHTML='<div class="msg-error">REJECTED: M-PESA codes are exactly 10 characters. You entered ' + c.length + ' characters.</div>';
-    alert("Invalid Code!\nA valid M-PESA code must be exactly 10 characters.\nYou entered " + c.length + " character(s).");
-    return;
-}
-if(!/^[A-Z0-9]+$/.test(c)){
-    msgBox.innerHTML='<div class="msg-error">REJECTED: Code contains invalid symbols.</div>';
-    alert("Invalid Code! M-PESA codes should only contain letters and numbers.");
-    return;
-}
-if (typeof db === 'undefined' || !db) {
-    alert("No internet / database unavailable. Please check connection.");
-    return;
-}
+    if(!c || !a || !s){ msgBox.innerHTML='<div class="msg-error">Please fill all fields.</div>'; return; }
+    if(c.length !== 10){
+        inputBox.style.borderColor = '#ef4444'; inputBox.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.3)';
+        setTimeout(function() { inputBox.style.borderColor = '#334155'; inputBox.style.boxShadow = 'none'; }, 2000);
+        msgBox.innerHTML='<div class="msg-error">REJECTED: M-PESA codes are exactly 10 characters. You entered ' + c.length + ' characters.</div>';
+        alert("Invalid Code!\nA valid M-PESA code must be exactly 10 characters.\nYou entered " + c.length + " character(s).");
+        return;
+    }
+    if(!/^[A-Z0-9]+$/.test(c)){
+        msgBox.innerHTML='<div class="msg-error">REJECTED: Code contains invalid symbols.</div>';
+        alert("Invalid Code! M-PESA codes should only contain letters and numbers.");
+        return;
+    }
+    if (typeof db === 'undefined' || !db) {
+        alert("No internet / database unavailable. Please check connection.");
+        return;
+    }
     btn.textContent = "Checking..."; btn.disabled = true;
     db.collection("transactions").where("code", "==", c).get().then(function(querySnapshot) {
         if (!querySnapshot.empty) {
@@ -740,7 +808,6 @@ if (typeof db === 'undefined' || !db) {
         }
         var currentRecord = currentUserRecord();
         var verifierName = currentRecord.realName ? currentRecord.realName : currentUser();
-        
         db.collection("transactions").add({ code: c, amount: parseFloat(a), shop: s, by: verifierName, date: new Date().toLocaleString() }).then(function() {
             msgBox.innerHTML='<div class="msg-success">Code <b>'+c+'</b> verified (KES '+a+') for '+s+'.</div>';
             document.getElementById('mpesaCode').value=''; document.getElementById('amount').value=''; document.getElementById('shop').value=''; document.getElementById('mpesaCode').focus();
@@ -748,45 +815,34 @@ if (typeof db === 'undefined' || !db) {
         });
     }).catch(function(error) { alert("Error checking database: " + error.message); btn.textContent = "Verify Code"; btn.disabled = false; });
 }
-
-
-// 8. DYNAMIC UI UPDATES
 function updateStats(){
     var total=0, today=0, td=new Date().toDateString();
     var count=0;
     for(var i=0; i<currentTransactions.length; i++){
         if (shopFilter && currentTransactions[i].shop !== shopFilter) continue;
         var a = Number(currentTransactions[i].amount) || 0; 
-        total += a;
-        count++; 
+        total += a; count++; 
         var d = new Date(currentTransactions[i].date); 
-        if(!isNaN(d.getTime()) && d.toDateString() === td) {
-            today += a;
-        }
+        if(!isNaN(d.getTime()) && d.toDateString() === td) today += a;
     }
     document.getElementById('statCodes').textContent = count;
     document.getElementById('statAmount').textContent = 'KES ' + total.toLocaleString();
     document.getElementById('statRejected').textContent = loadRejectedCount();
     document.getElementById('statToday').textContent = 'KES ' + today.toLocaleString();
 }
-
-var shopFilter='';
 function setShopFilter(s,btn){
     shopFilter=s;
     var btns=document.querySelectorAll('#filterBtns .filter-btn');
     for(var i=0;i<btns.length;i++)btns[i].classList.remove('active');
     if(btn)btn.classList.add('active');
-    updateStats();
-    renderHistory();
+    updateStats(); renderHistory();
 }
-
 function updateShopFilters(){
     var shops={},i;for(i=0;i<currentTransactions.length;i++)shops[currentTransactions[i].shop]=true;
     var c=document.getElementById('filterBtns');var html='<button class="filter-btn'+(shopFilter===''?' active':'')+'" onclick="setShopFilter(\'\', this)">All</button>';
     for(var s in shops){html+='<button class="filter-btn'+(shopFilter===s?' active':'')+'" onclick="setShopFilter(\''+s+'\', this)">'+s+'</button>'}c.innerHTML=html;
 }
 
-// 9. HISTORY TABLE
 function renderHistory(){
     if(!hasPermission('view_history'))return;
     var sb=document.getElementById('searchBox');var q=sb?(sb.value||'').toLowerCase():'';
@@ -813,8 +869,6 @@ function renderHistory(){
     tbl.innerHTML+='<tr class="table-grand"><td>GRAND</td><td>KES '+g.toLocaleString()+'</td><td colspan="3">'+currentTransactions.length+' total</td></tr>';
     tbl.innerHTML+='<tr class="table-rejected"><td colspan="2">REJECTED</td><td colspan="3">'+loadRejectedCount()+' attempt(s)</td></tr>';
 }
-
-// 10. DELETE TRANSACTION
 function deleteTransaction(id){
     if(!hasPermission('delete_any')&&!hasPermission('delete_own')){return}
     var tgt=null; for(var i=0;i<currentTransactions.length;i++)if(currentTransactions[i].id===id){tgt=currentTransactions[i];break}
@@ -825,7 +879,6 @@ function deleteTransaction(id){
     db.collection("transactions").doc(id).delete().then(function() { alert("Code deleted from database."); loadTransactionsFromCloud(); }).catch(function(error) { alert("Error deleting: " + error.message); });
 }
 
-// 11. ADMIN TOOLS & USER MANAGEMENT
 function resetRejections() { if(!hasPermission('reset_rejections')){return} if(!confirm('Reset rejection counter?'))return; saveRejectedCount(0); updateStats(); renderHistory(); }
 function resetAllData() {
     if(!hasPermission('clear_all')) return;
@@ -838,25 +891,44 @@ function resetAllData() {
         saveRejectedCount(0);
         currentTransactions = [];
         shopFilter = '';
-        updateStats();
-        updateShopFilters();
-        renderHistory();
+        updateStats(); updateShopFilters(); renderHistory();
         alert('All data has been reset to zero.');
-    }).catch(function(e){
-        alert('Error resetting data: ' + e.message);
+    }).catch(function(e){ alert('Error resetting data: ' + e.message); });
+}
+function addSubAdmin() {
+    if(!isSuperAdmin()) return;
+    var msg = document.getElementById('addAdminMsg');
+    var u = document.getElementById('newAdminUser').value.trim();
+    var p = document.getElementById('newAdminPass').value.trim();
+    msg.innerHTML = '';
+    if(u.length < 3){ msg.innerHTML='<div class="msg-error">Username too short (min 3 chars).</div>'; return; }
+    if(!/^[A-Za-z0-9_]+$/.test(u)){ msg.innerHTML='<div class="msg-error">Username: letters, numbers, underscore only.</div>'; return; }
+    if(p.length < 4){ msg.innerHTML='<div class="msg-error">Password must be at least 4 characters.</div>'; return; }
+    msg.innerHTML = '<div style="color:#38bdf8;font-size:13px;font-weight:bold;">Saving sub-admin...</div>';
+    var syncPromise = (navigator.onLine && typeof db !== 'undefined' && db) ? syncUsersFromCloud() : Promise.resolve(loadUsersLocal());
+    syncPromise.then(function(users){
+        var copy = JSON.parse(JSON.stringify(users || {}));
+        if(!copy.admin) copy.admin = JSON.parse(JSON.stringify(DEFAULT_USERS.admin));
+        if(copy[u]){
+            msg.innerHTML='<div class="msg-error">Username "'+u+'" already exists in the list below.</div>';
+            renderUserList();
+            return;
+        }
+        copy[u] = { password: p, role:'sub_admin', permissions:{ verify_codes:true, view_history:true } };
+        return saveUsers(copy).then(function(){
+            msg.innerHTML='<div class="msg-success">Sub-Admin "'+u+'" created! Password: '+p+' — visible below in Users & Permissions.</div>';
+            document.getElementById('newAdminUser').value='';
+            document.getElementById('newAdminPass').value='';
+            renderUserList();
+        }).catch(function(err){
+            msg.innerHTML='<div class="msg-error">Saved locally, but cloud save failed: '+ (err && err.message ? err.message : err) +'. Check Firebase rules/internet.</div>';
+            renderUserList();
+        });
     });
 }
 
-function addSubAdmin() {
-    if(!isSuperAdmin())return;
-    var u=document.getElementById('newAdminUser').value.trim(); var p=document.getElementById('newAdminPass').value.trim();
-    if(u.length<3){alert('Username too short');return} if(p.length<4){alert('Password too short');return}
-    var users=loadUsers(); if(users[u]){alert('Username exists');return}
-    users[u]={password:p,role:'sub_admin',permissions:{verify_codes:true,view_history:true}};
-    saveUsers(users); document.getElementById('newAdminUser').value=''; document.getElementById('newAdminPass').value=''; renderUserList();
-}
 function renderUserList() {
-    var users=loadUsers(); var c=document.getElementById('userList'); c.innerHTML='';
+    var users=loadUsers(); var c=document.getElementById('userList'); if(!c) return; c.innerHTML='';
     for(var u in users){
         var rec=users[u]; var blk=document.createElement('div'); blk.className='user-block';
         var tag=rec.role==='super_admin'?'<span class="role-tag super">SUPER ADMIN</span>':'<span class="role-tag sub">SUB ADMIN</span>';
@@ -879,7 +951,7 @@ function promoteToSuper(u) { if(!isSuperAdmin())return; if(!confirm('Promote '+u
 function deleteUser(u) {
     if(!isSuperAdmin()) return;
     if(u===currentUser()) return;
-    var users=loadUsers();
+    var users=JSON.parse(JSON.stringify(loadUsers()));
     if(!users[u]) return;
     if(users[u].role==='super_admin'){ alert('Cannot delete a Super Admin.'); return; }
     if(!confirm('Delete user '+u+'?')) return;
@@ -889,24 +961,15 @@ function deleteUser(u) {
 }
 function removeAllSubAdmins() {
     if(!isSuperAdmin()) return;
-    var users=loadUsers();
+    var users=JSON.parse(JSON.stringify(loadUsers()));
     var subCount=0;
     for(var u in users){ if(users[u].role==='sub_admin') subCount++; }
     if(subCount===0){ alert('There are no sub-admins to remove.'); return; }
     if(!confirm('Remove ALL '+subCount+' sub-admin(s)? They will lose access immediately.')) return;
-    for(var u2 in users){
-        if(users[u2].role==='sub_admin'){
-            delete users[u2];
-        }
-    }
-    saveUsers(users);
-    renderUserList();
-    alert('All sub-admins removed.');
+    for(var u2 in users){ if(users[u2].role==='sub_admin'){ delete users[u2]; } }
+    saveUsers(users); renderUserList(); alert('All sub-admins removed.');
 }
-function stepDown() 
-
-{ if(!isSuperAdmin())return; var users=loadUsers(),sc=0; for(var u in users)if(users[u].role==='super_admin')sc++; if(sc<2){alert('Promote someone first.');return} if(!confirm('Step down as Super Admin?'))return; var me=currentUser(); users[me].role='sub_admin'; users[me].permissions={verify_codes:true,view_history:true}; saveUsers(users); logout(); }
-
+function stepDown() { if(!isSuperAdmin())return; var users=loadUsers(),sc=0; for(var u in users)if(users[u].role==='super_admin')sc++; if(sc<2){alert('Promote someone first.');return} if(!confirm('Step down as Super Admin?'))return; var me=currentUser(); users[me].role='sub_admin'; users[me].permissions={verify_codes:true,view_history:true}; saveUsers(users); logout(); }
 function updateProfileName() {
     var newName = document.getElementById('profileName').value.trim();
     if(newName.length < 3) { alert("Name is too short."); return; }
@@ -984,7 +1047,7 @@ function addNewShop() {
         document.getElementById('shopMsg').innerHTML = '<div class="msg-success">Shop "' + name + '" added!</div>';
         document.getElementById('newShopName').value = "";
         loadShopsFromCloud(); 
-    }).catch(function(error) { alert("Error adding shop: " + error.message); });
+    }).catch(function(error) { alert("Error adding shop: " + error.message + "\n(If permission denied, check Firestore Rules in Firebase Console.)"); });
 }
 function deleteShop(name) {
     if (!isSuperAdmin()) return;
@@ -995,7 +1058,6 @@ function deleteShop(name) {
         loadShopsFromCloud();
     }).catch(function(error) { alert("Error deleting shop: " + error.message); });
 }
-
 var savedUser=localStorage.getItem('ev_currentUser');
 if(savedUser){
     var localUsersAtLoad = loadUsersLocal();
